@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>辦公室點餐系統</title>
+
+<!-- 📱 PWA / iOS 桌面 App 支援設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="辦公室點餐">
+<meta name="theme-color" content="#C84B31">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23C84B31'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='%23FFF'%3E🍱%3C/text%3E%3C/svg%3E">
+<link id="manifest-link" rel="manifest">
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Archivo+Black&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #F5F0E8;
+    --surface: #FFFDF7;
+    --primary: #C84B31;
+    --primary-dark: #A03825;
+    --accent: #F2A65A;
+    --accent2: #4A7C59;
+    --text: #1A1208;
+    --text-muted: #7A6E5E;
+    --border: #E0D5C0;
+    --shadow: rgba(26,18,8,0.12);
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans TC', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; -webkit-tap-highlight-color: transparent;}
+  
+  .app-header { background: var(--primary); color: white; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(200,75,49,0.35); padding-top: env(safe-area-inset-top, 16px); }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .back-btn { background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0 4px; display: none; line-height: 1; font-weight: 900;}
+  .app-header h1 { font-family: 'Archivo Black', sans-serif; font-size: 20px; letter-spacing: 1px; cursor: pointer; line-height: 1.2;}
+  .app-header .sub { font-size: 11px; opacity: 0.75; }
+  .header-btn { background: white; color: var(--primary); border: none; padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; font-family: 'Noto Sans TC', sans-serif; display: flex; align-items: center; gap: 4px;}
+  .header-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .cloud-icon { font-size: 14px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+  .page { display: none; padding: 24px 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 600px; margin: 0 auto; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  
+  .card { background: var(--surface); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px var(--shadow); border: 1px solid var(--border); }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .card-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); display: inline-block; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .form-label span { color: var(--primary); }
+  .form-control { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 14px; font-family: 'Noto Sans TC', sans-serif; background: white; transition: border-color 0.2s; color: var(--text); }
+  .form-control:focus { outline: none; border-color: var(--primary); }
+  select.form-control { cursor: pointer; }
+  textarea.form-control { resize: vertical; min-height: 80px; }
+
+  .btn { padding: 12px 24px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Noto Sans TC', sans-serif; transition: all 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-success { background: var(--accent2); color: white; }
+  .btn-success:hover:not(:disabled) { filter: brightness(0.9); }
+  .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-outline:hover:not(:disabled) { background: var(--primary); color: white; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+  .btn-danger { background: #e74c3c; color: white; }
+  .btn-warning { background: #f39c12; color: white; }
+  .btn-block { width: 100%; justify-content: center; }
+
+  .order-item { background: var(--surface); border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 12px; border: 1.5px solid var(--border); cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+  .order-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--primary); border-radius: 5px 0 0 5px; }
+  .order-item.status-closed::before { background: #721c24; }
+  .order-item:hover { border-color: var(--primary); box-shadow: 0 4px 16px var(--shadow); transform: translateY(-2px); }
+  .order-item-title { font-size: 16px; font-weight: 900; margin-bottom: 4px; }
+  .order-item-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; align-items: center;}
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-open { background: #d4edda; color: #155724; }
+  .badge-closed { background: #f8d7da; color: #721c24; }
+
+  .date-banner { background: linear-gradient(135deg, var(--primary) 0%, #E8623A 100%); color: white; border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 12px; text-align: center; position: relative; overflow: hidden; }
+  .date-banner.closed { background: linear-gradient(135deg, #7f8c8d 0%, #bdc3c7 100%); }
+  .date-banner::after { content: '🍱'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 48px; opacity: 0.25; }
+  .date-banner .meal-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; opacity: 0.8; margin-bottom: 4px; }
+  .date-banner .meal-date { font-family: 'Archivo Black', sans-serif; font-size: 26px; line-height: 1.1; }
+  .date-banner .meal-store { font-size: 14px; font-weight: 700; opacity: 0.9; margin-top: 6px; }
+  .warning-banner { background: #fff3cd; color: #856404; padding: 12px; border-radius: var(--radius); margin-bottom: 16px; font-weight: 700; text-align: center; font-size: 13px; border: 1px solid #ffeeba;}
+
+  .menu-img-wrap { border-radius: var(--radius); overflow: hidden; background: #f0ebe0; text-align: center; margin-bottom: 12px; border: 1.5px solid var(--border); position: relative;}
+  .menu-img-wrap img { width: 100%; display: block; max-height: 300px; object-fit: contain; }
+  .menu-img-placeholder { padding: 30px 20px; color: var(--text-muted); font-size: 13px; }
+  .menu-img-placeholder .icon { font-size: 32px; margin-bottom: 8px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; background: var(--border); padding: 4px; border-radius: 10px; }
+  .tab-btn { flex: 1; padding: 9px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-muted); font-family: 'Noto Sans TC', sans-serif; }
+  .tab-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 6px var(--shadow); }
+  .menu-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item-info { flex: 1; }
+  .menu-item-name { font-weight: 700; font-size: 14px; }
+  .menu-item-price { font-size: 13px; color: var(--primary); font-weight: 700; margin-top: 2px; }
+
+  .cart-item { display: flex; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-name { font-weight: 700; }
+  .cart-item-opts { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+  .cart-item-price { font-weight: 700; color: var(--primary); white-space: nowrap; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .summary-box { background: white; border-radius: 12px; padding: 14px; border: 1.5px solid var(--border); text-align: center; }
+  .summary-box .s-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+  .summary-box .s-value { font-size: 22px; font-family: 'Archivo Black', sans-serif; }
+  .summary-box.highlight { background: var(--primary); color: white; border-color: var(--primary); }
+  .summary-box.highlight .s-label { color: rgba(255,255,255,0.75); }
+  .summary-box.green { background: var(--accent2); color: white; border-color: var(--accent2); }
+  .summary-box.green .s-label { color: rgba(255,255,255,0.75); }
+  .summary-box.orange { background: var(--accent); color: white; border-color: var(--accent); }
+  .summary-box.orange .s-label { color: rgba(255,255,255,0.75); }
+  
+  .person-row { background: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1.5px solid var(--border); position: relative;}
+  .person-row.confirmed-row { border-color: var(--accent2); background: #f2f9f4; }
+  .person-row-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .person-name { font-weight: 900; font-size: 15px; }
+  .person-total { font-weight: 700; color: var(--primary); }
+  .person-items { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .person-finance { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 12px; align-items: center;}
+  .pf-box { background: #f8f4ee; border-radius: 8px; padding: 8px; text-align: center; display: flex; flex-direction: column; justify-content: center;}
+  .confirmed-row .pf-box { background: #e6f2eb; }
+  .pf-label { color: var(--text-muted); font-size: 10px; font-weight: 700; margin-bottom: 4px; }
+  .pf-value { font-weight: 900; font-size: 14px; }
+  .pf-value.change { color: var(--primary); }
+  
+  .delete-person-btn { background: transparent; border: none; color: #e74c3c; cursor: pointer; font-size: 16px; opacity: 0.5; padding: 0 4px; display: flex; align-items: center;}
+  .delete-person-btn:hover { opacity: 1; }
+  
+  .total-bar { position: fixed; bottom: 0; left:0; right:0; background: white; border-top: 2px solid var(--border); padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 10;}
+  .total-bar .t-label { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+  .total-bar .t-amount { font-size: 22px; font-family: 'Archivo Black', sans-serif; color: var(--primary); }
+
+  .inline-paid-input { font-size: 14px; font-weight: 900; color: var(--accent2); text-align: center; padding: 2px 4px; border: 1.5px solid var(--border); border-radius: 6px; width: 60px; margin: 0 auto; background: white; transition: all 0.2s; }
+  .inline-paid-input:focus { border-color: var(--primary); outline: none; }
+  .inline-paid-text { font-size: 14px; font-weight: 900; color: var(--accent2); text-align: center; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 20px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-title { font-size: 18px; font-weight: 900; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+  .modal-close { background: var(--border); border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .share-box { background: white; border-radius: var(--radius); padding: 20px; text-align: center; border: 1.5px solid var(--border); margin-bottom: 16px; }
+  .share-url { font-size: 12px; word-break: break-all; color: var(--primary); background: #FFF0EC; padding: 10px; border-radius: 8px; margin-top: 10px; font-weight: 700; user-select: all; }
+  #qrcode { margin: 10px auto; display: flex; justify-content: center; }
+
+  .msg-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+  .msg-modal-overlay.show { display: flex; }
+  .msg-modal-card { background: white; border-radius: var(--radius-lg); padding: 24px; width: 90%; max-width: 320px; animation: scaleIn 0.2s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+  @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .section-title { font-size: 18px; font-weight: 900; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 56px; margin-bottom: 12px; }
+  .flex-row { display: flex; gap: 8px; align-items: center;}
+  .flex-row .form-control { flex: 1; }
+  hr { border: none; border-top: 1px dashed var(--border); margin: 16px 0; }
+  .note { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .history-chip { display: inline-block; background: #eee; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-right: 4px; margin-bottom: 4px;}
+
+  .store-manage-card { background: white; border: 1.5px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .store-manage-header { padding: 14px 16px; background: #fdfaf5; font-weight: 900; display: flex; justify-content: space-between; align-items: center; cursor: pointer;}
+  .store-manage-body { padding: 16px; border-top: 1px solid var(--border); display: none; }
+  .store-manage-body.open { display: block; }
+  .store-menu-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0ebe0; font-size: 13px; }
+  .store-menu-item:last-child { border-bottom: none; }
+  .cat-title { font-size: 13px; font-weight: 900; color: var(--primary); margin: 12px 0 6px 0; display: flex; align-items: center; gap: 4px;}
+  .store-img-mini { width: 100%; max-height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; background: #f0ebe0; display: none; }
+
+  #app-loader { position: fixed; inset: 0; background: var(--bg); z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .spinner { width: 40px; height: 40px; border: 4px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px;}
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 420px) { .summary-grid { grid-template-columns: 1fr 1fr; } .person-finance { grid-template-columns: 1fr 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="app-loader">
+  <div class="spinner"></div>
+  <div style="font-weight: 900; color: var(--primary);">連線至雲端中...</div>
+</div>
+
+<div class="msg-modal-overlay" id="custom-msg-modal">
+  <div class="msg-modal-card">
+    <div id="custom-msg-title" style="font-size: 18px; font-weight: 900; margin-bottom: 12px; color: var(--text);">提示</div>
+    <div id="custom-msg-text" style="font-size: 14px; margin-bottom: 20px; color: var(--text-muted); white-space: pre-wrap; line-height: 1.5;"></div>
+    <input type="text" id="custom-msg-input" class="form-control" style="display:none; margin-bottom: 20px;" autocomplete="off">
+    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+      <button class="btn btn-outline btn-sm" id="custom-msg-cancel" style="display:none;">取消</button>
+      <button class="btn btn-primary btn-sm" id="custom-msg-ok">確定</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-header">
+  <div class="header-left">
+    <button id="header-back-btn" class="back-btn" onclick="goBack()">←</button>
+    <div onclick="showPage('home', true)" style="cursor: pointer;">
+      <h1>🍱 辦公室點餐</h1>
+      <div class="sub">Office Lunch Order System</div>
+    </div>
+  </div>
+  <button class="header-btn" onclick="showPage('home', true)"><span class="cloud-icon">🟢</span> 首頁</button>
+</div>
+
+<!-- PAGE: HOME -->
+<div class="page active" id="page-home">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+    <div class="section-title" style="margin:0">📋 雲端訂單列表</div>
+    <button class="btn btn-primary btn-sm" onclick="showPage('create')">＋ 建立訂單</button>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <button class="tab-btn active" id="tab-open" onclick="filterOrders('open')">進行中</button>
+    <button class="tab-btn" id="tab-closed" onclick="filterOrders('closed')">已結單</button>
+    <button class="tab-btn" id="tab-all" onclick="filterOrders('all')">全部</button>
+  </div>
+
+  <div id="order-list"></div>
+</div>
+
+<!-- PAGE: CREATE ORDER -->
+<div class="page" id="page-create">
+  <div class="section-title">✏️ 建立新訂單</div>
+  
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>基本資訊</div>
+    <div class="form-group">
+      <label class="form-label">用餐日期 <span>*</span></label>
+      <input class="form-control" type="date" id="c-date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">用餐時段 <span>*</span></label>
+      <select class="form-control" id="c-meal">
+        <option value="早餐">🌅 早餐</option>
+        <option value="午餐" selected>☀️ 午餐</option>
+        <option value="下午茶">🍰 下午茶</option>
+        <option value="晚餐">🌙 晚餐</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">截止時間 (時間到顯示警告)</label>
+      <input class="form-control" type="time" id="c-deadline">
+    </div>
+    <div class="form-group">
+      <label class="form-label">備註（可選）</label>
+      <textarea class="form-control" id="c-note" placeholder="例：滿300元外送..."></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>選擇店家 (至少填一項)</div>
+    
+    <datalist id="store-options-food"></datalist>
+    <datalist id="store-options-drink"></datalist>
+    
+    <div style="background:#fdfaf5; padding:12px; border-radius:10px; border:1px solid #f0ebe0; margin-bottom:12px;">
+      <label class="form-label">🍱 餐點店家 (僅顯示餐點類)</label>
+      <input class="form-control" id="c-store-food" list="store-options-food" placeholder="輸入或選擇餐點店家">
+      
+      <div style="margin-top:8px;">
+        <div id="c-img-preview-food" class="menu-img-wrap" style="display:none;"></div>
+        <button class="btn btn-outline btn-block btn-sm" onclick="document.getElementById('c-img-input-food').click()">📷 上傳臨時餐點圖片 (若公用無圖)</button>
+        <input type="file" id="c-img-input-food" accept="image/*" style="display:none" onchange="previewMenuImage(this, 'food')">
+      </div>
+    </div>
+
+    <div style="background:#fdfaf5; padding:12px; border-radius:10px; border:1px solid #f0ebe0;">
+      <label class="form-label">🧋 飲料店家 (僅顯示飲料類)</label>
+      <input class="form-control" id="c-store-drink" list="store-options-drink" placeholder="輸入或選擇飲料店家">
+      
+      <div style="margin-top:8px;">
+        <div id="c-img-preview-drink" class="menu-img-wrap" style="display:none;"></div>
+        <button class="btn btn-outline btn-block btn-sm" onclick="document.getElementById('c-img-input-drink').click()">📷 上傳臨時飲料圖片 (若公用無圖)</button>
+        <input type="file" id="c-img-input-drink" accept="image/*" style="display:none" onchange="previewMenuImage(this, 'drink')">
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-block" onclick="createOrder()">🚀 建立訂單並取得連結</button>
+  <div style="text-align: center; margin-top: 16px;">
+    <button class="btn btn-outline btn-sm" onclick="showPage('manage-menu')">⚙️ 去管理公用店家與菜單</button>
+  </div>
+  <div style="height:24px"></div>
+</div>
+
+<!-- PAGE: ORDER (點餐頁) -->
+<div class="page" id="page-order">
+  <div id="order-status-alert" style="display:none; background:#f8d7da; color:#721c24; padding:12px; border-radius:12px; margin-bottom:16px; text-align:center; font-weight:bold;">
+    此訂單已結單，無法再新增餐點。
+  </div>
+  <div id="order-timeout-warning" class="warning-banner" style="display:none;">
+    ⚠️ 已超過主揪設定的截止時間！(仍可點餐，請盡快送出)
+  </div>
+
+  <div class="date-banner" id="order-banner">
+    <div class="meal-label" id="ob-label">午餐</div>
+    <div class="meal-date" id="ob-date">—</div>
+    <div class="meal-store" id="ob-store"></div>
+  </div>
+
+  <div id="order-note-box" class="card" style="display:none;padding:12px 16px;">
+    <div style="font-size:12px;color:var(--text-muted);font-weight:700;margin-bottom:4px;">📌 主揪備註</div>
+    <div id="order-note-text" style="font-size:13px; white-space: pre-wrap;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>你的姓名</div>
+    <div class="flex-row">
+      <input class="form-control" id="o-name" placeholder="輸入你的名字 (送出後即綁定本裝置)">
+    </div>
+  </div>
+
+  <div class="card" style="padding-bottom:0">
+    <div class="card-title"><span class="dot"></span>選擇品項</div>
+    
+    <div id="menu-content-area">
+      <div class="tabs" id="order-tabs">
+        <button class="tab-btn" id="tab-btn-food" onclick="switchOrderTab('food')">🍱 餐點</button>
+        <button class="tab-btn" id="tab-btn-drink" onclick="switchOrderTab('drink')">🧋 飲料</button>
+      </div>
+      <div id="order-food-area">
+        <div id="order-menu-img-food" class="menu-img-wrap" style="display:none"><img id="order-menu-img-el-food" src="" alt="餐點菜單"></div>
+        <div id="order-food-list"></div>
+      </div>
+      <div id="order-drink-area" style="display:none">
+        <div id="order-menu-img-drink" class="menu-img-wrap" style="display:none"><img id="order-menu-img-el-drink" src="" alt="飲料菜單"></div>
+        <div id="order-drink-list"></div>
+      </div>
+    </div>
+
+    <hr>
+    <div style="font-size:13px; font-weight:700; color:var(--primary); margin-bottom:10px;">找不到想吃的？手動新增：</div>
+    <div class="flex-row" style="margin-bottom:16px;">
+      <input class="form-control" id="manual-item-name" placeholder="品項名稱 (如: 炒飯)" style="flex:2">
+      <input class="form-control" type="number" id="manual-item-price" placeholder="金額" style="flex:1">
+      <select class="form-control" id="manual-item-cat" style="flex:1.2; padding: 10px 4px;">
+        <option value="food">🍱 餐點</option>
+        <option value="drink">🧋 飲料</option>
+      </select>
+      <button class="btn btn-outline btn-sm" id="btn-manual-add" onclick="addManualItem()">加入</button>
+    </div>
+  </div>
+
+  <div class="card" id="cart-card" style="display:none">
+    <div class="card-title"><span class="dot"></span>你的訂單明細</div>
+    <div id="cart-list"></div>
+  </div>
+
+  <button class="btn btn-primary btn-block" id="btn-submit-order" onclick="submitOrder()">✅ 確認送出訂單</button>
+  <div style="text-align: center; margin-top: 16px;">
+    <button class="btn btn-outline btn-sm" onclick="showPage('summary')">👀 查看大家點了什麼</button>
+  </div>
+  <div style="height:80px"></div>
+  
+  <div class="total-bar" style="display:none" id="order-total-bar">
+    <div class="t-label">總計金額</div>
+    <div class="t-amount" id="order-total-amount">$0</div>
+  </div>
+</div>
+
+<!-- PAGE: SUMMARY (訂單總覽) -->
+<div class="page" id="page-summary">
+  <div class="section-title">📊 訂單總覽</div>
+  
+  <div id="summary-timeout-warning" class="warning-banner" style="display:none;">
+    ⚠️ 已超過主揪設定的截止時間，請盡快收齊款項並結單！
+  </div>
+
+  <div class="date-banner" id="summary-banner" style="margin-bottom:16px; padding: 16px;">
+    <div class="meal-store" id="sb-store" style="font-size:18px; font-weight:900; opacity:1; margin-bottom:4px;">—</div>
+    <div class="meal-label" id="sb-date" style="opacity:0.9;">—</div>
+  </div>
+
+  <div class="flex-row" style="margin-bottom: 16px;">
+    <button class="btn btn-outline btn-block btn-sm" onclick="showShareModal()">📲 分享連結</button>
+    <button class="btn btn-success btn-block btn-sm" id="btn-add-more" onclick="showPage('order')">＋ 新增點餐</button>
+  </div>
+
+  <div class="card" id="admin-actions" style="background:#fff3e0; border-color:#f39c12; display: none;">
+    <div class="card-title" style="color:#d35400;"><span class="dot" style="background:#d35400;"></span>主揪功能 (僅您可見)</div>
+    <button class="btn btn-warning btn-block btn-sm" id="btn-close-order" onclick="closeOrder()" style="margin-bottom: 10px;">🛑 結束點餐 (真正鎖定結單)</button>
+    <button class="btn btn-outline btn-block btn-sm" style="color:#e74c3c; border-color:#e74c3c; border-width: 1.5px;" onclick="deleteCurrentOrder()">🗑️ 永久刪除此訂單</button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-box highlight">
+      <div class="s-label">總金額</div>
+      <div class="s-value" id="sum-total">$0</div>
+    </div>
+    <div class="summary-box">
+      <div class="s-label">總份數</div>
+      <div class="s-value" id="sum-count">0</div>
+    </div>
+    <div class="summary-box green">
+      <div class="s-label">主揪已收款</div>
+      <div class="s-value" id="sum-paid">$0</div>
+    </div>
+    <div class="summary-box orange">
+      <div class="s-label">待收款項</div>
+      <div class="s-value" id="sum-diff">$0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>品項統計 (給店家看)</div>
+    <div id="summary-items-list" style="font-size: 14px; line-height: 1.6;"></div>
+  </div>
+
+  <div class="card" style="background:transparent; border:none; box-shadow:none; padding:0;">
+    <div class="card-title" style="padding-left:4px;"><span class="dot"></span>人員明細 <span style="font-size: 11px; text-transform:none; font-weight:normal; margin-left:4px;">(即時同步)</span></div>
+    <div id="summary-people-list"></div>
+  </div>
+</div>
+
+<!-- PAGE: MANAGE MENU -->
+<div class="page" id="page-manage-menu">
+  <div class="section-title">⚙️ 雲端公用店家與菜單</div>
+  
+  <div class="card" style="background:#f8f4ee;">
+    <div class="card-title"><span class="dot"></span>1. 新增公用店家</div>
+    <div class="flex-row">
+      <input class="form-control" id="m-new-store" placeholder="店家名稱" style="flex:2">
+      <select class="form-control" id="m-new-store-type" style="flex:1.2; padding:8px;">
+        <option value="food">🍱 餐點店</option>
+        <option value="drink">🧋 飲料店</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="addStore()">新增</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>2. 管理各店菜單</div>
+    <p class="note" style="margin-bottom:12px;">此區為全辦公室共用，新增會即時同步給所有人。</p>
+    
+    <h3 style="font-size: 14px; color: var(--primary-dark); margin: 16px 0 8px 0; border-bottom: 2px solid var(--primary-dark); padding-bottom: 4px;">🍱 餐點店家清單</h3>
+    <div id="store-management-list-food"></div>
+    
+    <h3 style="font-size: 14px; color: var(--primary-dark); margin: 24px 0 8px 0; border-bottom: 2px solid var(--primary-dark); padding-bottom: 4px;">🧋 飲料店家清單</h3>
+    <div id="store-management-list-drink"></div>
+
+  </div>
+  <input type="file" id="global-store-img-input" accept="image/*" style="display:none" onchange="handleStoreImageUpload(this)">
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="share-modal" onclick="closeModal(event, 'share-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">
+      分享點餐連結
+      <button class="modal-close" onclick="document.getElementById('share-modal').classList.remove('show')">×</button>
+    </div>
+    <div class="share-box">
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">請同事掃描 QR Code 或複製連結點餐</p>
+      
+      <!-- 提示預覽環境的問題 -->
+      <div id="preview-warning" style="display:none; background:#fff3cd; color:#856404; padding:8px; border-radius:8px; font-size:12px; margin-bottom:10px; font-weight:bold;">
+        ⚠️ 提醒：目前這是在測試網址，請將此系統部署上線後，同事才能真正打開連結。
+      </div>
+
+      <div id="qrcode"></div>
+      <div class="share-url" id="share-link-text"></div>
+      <button class="btn btn-primary btn-block btn-sm" style="margin-top:16px;" onclick="copyShareLink()">📋 複製短網址</button>
+    </div>
+  </div>
+</div>
+
+<!-- JAVASCRIPT & FIREBASE -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  const pwaManifest = {
+    "name": "辦公室點餐",
+    "short_name": "點餐",
+    "start_url": window.location.pathname,
+    "display": "standalone",
+    "background_color": "#F5F0E8",
+    "theme_color": "#C84B31",
+    "icons": [{
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23C84B31'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='%23FFF'%3E🍱%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }]
+  };
+  const manifestBlob = new Blob([JSON.stringify(pwaManifest)], {type: 'application/json'});
+  document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+
+  if ('serviceWorker' in navigator) {
+    const swCode = `self.addEventListener('fetch', function() {});`; 
+    const swBlob = new Blob([swCode], {type: 'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  }
+
+  const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const appId = typeof __app_id !== 'undefined' ? __app_id : 'office-order-v1';
+
+  window.currentUser = null;
+  window.appData = { stores: [], orders: [], currentOrderId: null };
+  window.cart = [];
+  window.currentFilter = 'all';
+  window.pageHistory = ['home'];
+
+  const storesPath = `artifacts/${appId}/public/data/stores`;
+  const ordersPath = `artifacts/${appId}/public/data/orders`;
+
+  window.compressImage = function(file, callback) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        let width = img.width; let height = img.height;
+        const MAX = 800; 
+        if(width > height && width > MAX) { height *= MAX / width; width = MAX; }
+        else if(height > MAX) { width *= MAX / height; height = MAX; }
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        callback(canvas.toDataURL('image/jpeg', 0.6));
+      }
+      img.src = e.target.result;
+    }
+    reader.readAsDataURL(file);
+  };
+
+  async function initAuth() {
+    try {
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+    } catch(err) {
+      console.error("Auth Error:", err);
+      document.getElementById('app-loader').innerHTML = '<div style="color:#e74c3c; font-weight:bold;">連線失敗，請重新整理頁面。</div>';
+    }
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      window.currentUser = user;
+      setupRealtimeListeners();
+    }
+  });
+
+  function setupRealtimeListeners() {
+    onSnapshot(collection(db, storesPath), (snapshot) => {
+      window.appData.stores = snapshot.docs.map(doc => ({ dbId: doc.id, ...doc.data() }));
+      renderCurrentPage();
+    }, (error) => console.error(error));
+
+    onSnapshot(collection(db, ordersPath), (snapshot) => {
+      window.appData.orders = snapshot.docs.map(doc => ({ dbId: doc.id, ...doc.data() }));
+      window.appData.orders.sort((a,b) => b.createdAt - a.createdAt);
+      
+      document.getElementById('app-loader').style.display = 'none';
+      renderCurrentPage();
+    }, (error) => console.error(error));
+  }
+
+  initAuth();
+
+  window.currentPageId = 'home';
+  window.showPage = function(pageId, isHomeLink = false) {
+    if (isHomeLink) window.pageHistory = ['home']; 
+    else if (window.pageHistory[window.pageHistory.length - 1] !== pageId) window.pageHistory.push(pageId);
+    
+    window.currentPageId = pageId;
+    document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+    document.getElementById(`page-${pageId}`).classList.add('active');
+    document.getElementById('header-back-btn').style.display = window.pageHistory.length > 1 ? 'block' : 'none';
+    
+    renderCurrentPage();
+    window.scrollTo(0,0);
+  }
+
+  window.goBack = function() {
+    if (window.pageHistory.length > 1) {
+      window.pageHistory.pop(); 
+      window.currentPageId = window.pageHistory[window.pageHistory.length - 1]; 
+      document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+      document.getElementById(`page-${window.currentPageId}`).classList.add('active');
+      document.getElementById('header-back-btn').style.display = window.pageHistory.length > 1 ? 'block' : 'none';
+      renderCurrentPage();
+      window.scrollTo(0,0);
+    }
+  }
+
+  window.renderCurrentPage = function() {
+    const pageId = window.currentPageId;
+    if(pageId === 'home') renderOrderList();
+    if(pageId === 'create') updateStoreDatalist();
+    if(pageId === 'manage-menu') renderManageMenu();
+    if(pageId === 'order' && window.appData.currentOrderId) initOrderPage();
+    if(pageId === 'summary' && window.appData.currentOrderId) renderSummary(window.appData.currentOrderId);
+    
+    if(pageId === 'home' && window.pageHistory.length === 1) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const orderId = urlParams.get('order_id');
+      if (orderId && !window.hasCheckedUrl) {
+        window.hasCheckedUrl = true; 
+        const orderExists = window.appData.orders.find(o => o.id === orderId);
+        if (orderExists) { window.appData.currentOrderId = orderId; window.showPage('order'); } 
+        else { customAlert("找不到此訂單，可能已被刪除！"); }
+      }
+    }
+  }
+
+  window.showCustomMsg = function(options) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('custom-msg-modal'); const titleEl = document.getElementById('custom-msg-title'); const textEl = document.getElementById('custom-msg-text'); const inputEl = document.getElementById('custom-msg-input'); const btnCancel = document.getElementById('custom-msg-cancel'); const btnOk = document.getElementById('custom-msg-ok');
+      titleEl.textContent = options.title || '提示'; textEl.textContent = options.text || '';
+      if (options.type === 'prompt') { inputEl.style.display = 'block'; inputEl.value = options.defaultValue || ''; inputEl.focus(); } else { inputEl.style.display = 'none'; }
+      if (options.type === 'confirm' || options.type === 'prompt') { btnCancel.style.display = 'block'; } else { btnCancel.style.display = 'none'; }
+      const cleanup = () => { modal.classList.remove('show'); btnOk.onclick = null; btnCancel.onclick = null; };
+      btnOk.onclick = () => { cleanup(); resolve(options.type === 'prompt' ? inputEl.value : true); };
+      btnCancel.onclick = () => { cleanup(); resolve(options.type === 'prompt' ? null : false); };
+      modal.classList.add('show');
+    });
+  }
+  window.customAlert = async function(text) { await window.showCustomMsg({ type: 'alert', text }); }
+  window.customConfirm = async function(text) { return await window.showCustomMsg({ type: 'confirm', text }); }
+  window.customPrompt = async function(text, def) { return await window.showCustomMsg({ type: 'prompt', text, defaultValue: def }); }
+  window.closeModal = function(e, modalId) { if (e.target.id === modalId) document.getElementById(modalId).classList.remove('show'); }
+
+  window.isOrderOverdue = function(order) {
+    if(!order.deadline) return false;
+    const deadlineTime = new Date(`${order.date}T${order.deadline}:00`);
+    return new Date() > deadlineTime;
+  }
+
+  window.addStore = async function() {
+    if(!window.currentUser) return;
+    const name = document.getElementById('m-new-store').value.trim();
+    const type = document.getElementById('m-new-store-type').value;
+    if(!name) return await customAlert("請輸入店家名稱");
+    if(window.appData.stores.find(s => s.name === name)) return await customAlert("此店家已經存在！");
+    
+    await addDoc(collection(db, storesPath), { id: 's' + Date.now(), name, type, image: '', items: [] });
+    document.getElementById('m-new-store').value = ''; 
+  }
+
+  window.deleteStore = async function(dbId) {
+    if(await customConfirm("確定要從雲端刪除整個店家與其菜單嗎？(不影響歷史訂單)")) {
+      await deleteDoc(doc(db, storesPath, dbId));
+    }
+  }
+
+  window.toggleStoreAccordion = function(storeId) { document.getElementById(`store-body-${storeId}`).classList.toggle('open'); }
+
+  window.currentUploadStoreDbId = null;
+  window.triggerStoreImageUpload = function(dbId) { window.currentUploadStoreDbId = dbId; document.getElementById('global-store-img-input').click(); }
+  window.handleStoreImageUpload = function(input) {
+    if (input.files && input.files[0] && window.currentUploadStoreDbId) {
+      window.compressImage(input.files[0], async (base64Img) => {
+        const storeRef = doc(db, storesPath, window.currentUploadStoreDbId);
+        await updateDoc(storeRef, { image: base64Img });
+        input.value = "";
+      });
+    }
+  }
+  window.clearStoreImage = async function(dbId) {
+    await updateDoc(doc(db, storesPath, dbId), { image: '' });
+  }
+
+  window.addStoreItem = async function(dbId, storeId) {
+    const store = window.appData.stores.find(s => s.dbId === dbId);
+    const name = document.getElementById(`new-item-name-${storeId}`).value.trim();
+    const price = parseInt(document.getElementById(`new-item-price-${storeId}`).value);
+    const category = document.getElementById(`new-item-cat-${storeId}`).value;
+    if(!name || isNaN(price)) return await customAlert('請輸入完整的品項名稱與數字價格！');
+    
+    const newItems = [...store.items, { id: 'm' + Date.now(), name, price, category }];
+    await updateDoc(doc(db, storesPath, dbId), { items: newItems });
+    document.getElementById(`new-item-name-${storeId}`).value = '';
+    document.getElementById(`new-item-price-${storeId}`).value = '';
+  }
+
+  window.removeStoreItem = async function(dbId, itemId) {
+    const store = window.appData.stores.find(s => s.dbId === dbId);
+    const newItems = store.items.filter(i => i.id !== itemId);
+    await updateDoc(doc(db, storesPath, dbId), { items: newItems });
+  }
+
+  window.generateStoreCardHTML = function(store) {
+    const foods = store.items.filter(i => i.category === 'food');
+    const drinks = store.items.filter(i => i.category === 'drink');
+    let itemsHtml = '';
+    if(foods.length > 0) {
+      itemsHtml += `<div class="cat-title">🍱 餐點區</div>`;
+      foods.forEach(item => { itemsHtml += `<div class="store-menu-item"><div>${item.name}</div><div style="font-weight:700; color:var(--primary);">$${item.price} <button class="btn btn-sm" style="margin-left:8px; padding:2px 6px; background:#eee; color:#666;" onclick="removeStoreItem('${store.dbId}', '${item.id}')">刪除</button></div></div>`; });
+    }
+    if(drinks.length > 0) {
+      itemsHtml += `<div class="cat-title">🧋 飲料區</div>`;
+      drinks.forEach(item => { itemsHtml += `<div class="store-menu-item"><div>${item.name}</div><div style="font-weight:700; color:var(--primary);">$${item.price} <button class="btn btn-sm" style="margin-left:8px; padding:2px 6px; background:#eee; color:#666;" onclick="removeStoreItem('${store.dbId}', '${item.id}')">刪除</button></div></div>`; });
+    }
+    if(store.items.length === 0) itemsHtml = `<div class="note" style="margin-bottom:10px;">目前無品項</div>`;
+
+    const imgHtml = store.image 
+      ? `<img src="${store.image}" class="store-img-mini" style="display:block;"><div class="flex-row" style="margin-bottom:12px;"><button class="btn btn-outline btn-sm" style="flex:1;" onclick="triggerStoreImageUpload('${store.dbId}')">更換圖片</button><button class="btn btn-danger btn-sm" onclick="clearStoreImage('${store.dbId}')">移除</button></div>`
+      : `<button class="btn btn-outline btn-block btn-sm" style="margin-bottom:12px;" onclick="triggerStoreImageUpload('${store.dbId}')">📷 綁定店家菜單圖片</button>`;
+
+    return `<div class="store-manage-card"><div class="store-manage-header" onclick="toggleStoreAccordion('${store.id}')"><span>🏪 ${store.name} <span style="font-size:12px; font-weight:normal; color:var(--text-muted);">(${store.items.length}項)</span></span><span style="font-size:12px; color:var(--primary);" onclick="event.stopPropagation(); deleteStore('${store.dbId}')">刪除</span></div><div class="store-manage-body open" id="store-body-${store.id}"><div style="padding-bottom: 12px; border-bottom: 1px solid var(--border);">${imgHtml}${itemsHtml}</div><div class="flex-row" style="margin-top:12px;"><input class="form-control" id="new-item-name-${store.id}" placeholder="品項名" style="padding:6px; font-size:12px; flex:2;"><input class="form-control" type="number" id="new-item-price-${store.id}" placeholder="$" style="padding:6px; font-size:12px; flex:1;"><select class="form-control" id="new-item-cat-${store.id}" style="padding:6px; font-size:12px; flex:1;"><option value="food">🍱 餐</option><option value="drink">🧋 飲</option></select><button class="btn btn-outline btn-sm" style="padding:6px 10px;" onclick="addStoreItem('${store.dbId}', '${store.id}')">加入</button></div></div></div>`;
+  }
+
+  window.renderManageMenu = function() {
+    const listFood = document.getElementById('store-management-list-food');
+    const listDrink = document.getElementById('store-management-list-drink');
+    let htmlFood = '', htmlDrink = '';
+    window.appData.stores.forEach(store => {
+      if(store.type === 'drink') htmlDrink += generateStoreCardHTML(store);
+      else htmlFood += generateStoreCardHTML(store);
+    });
+    listFood.innerHTML = htmlFood || '<div class="note">無餐點店家</div>';
+    listDrink.innerHTML = htmlDrink || '<div class="note">無飲料店家</div>';
+  }
+
+  window.updateStoreDatalist = function() {
+    document.getElementById('store-options-food').innerHTML = window.appData.stores.filter(s => s.type === 'food').map(s => `<option value="${s.name}">`).join('');
+    document.getElementById('store-options-drink').innerHTML = window.appData.stores.filter(s => s.type === 'drink').map(s => `<option value="${s.name}">`).join('');
+  }
+
+  window.tempImageFood = ""; window.tempImageDrink = "";
+  window.previewMenuImage = function(input, type) {
+    if (input.files && input.files[0]) {
+      window.compressImage(input.files[0], (base64Img) => {
+        if(type === 'food') { window.tempImageFood = base64Img; document.getElementById('c-img-preview-food').innerHTML = `<img src="${window.tempImageFood}">`; document.getElementById('c-img-preview-food').style.display = 'block'; }
+        else { window.tempImageDrink = base64Img; document.getElementById('c-img-preview-drink').innerHTML = `<img src="${window.tempImageDrink}">`; document.getElementById('c-img-preview-drink').style.display = 'block'; }
+      });
+    }
+  }
+
+  window.createOrder = async function() {
+    if(!window.currentUser) return;
+    const storeFood = document.getElementById('c-store-food').value.trim();
+    const storeDrink = document.getElementById('c-store-drink').value.trim();
+    const date = document.getElementById('c-date').value;
+    const meal = document.getElementById('c-meal').value;
+    const deadline = document.getElementById('c-deadline').value; 
+    const note = document.getElementById('c-note').value;
+
+    if((!storeFood && !storeDrink) || !date) return await customAlert('請至少輸入一家店名，並確認用餐日期！');
+
+    // 生成隨機短代碼 6碼 (解決長網址問題)
+    const shortOrderId = Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    const newOrder = {
+      id: shortOrderId, 
+      hostUid: window.currentUser.uid, 
+      createdAt: Date.now(),
+      storeFood, storeDrink, date, meal, deadline, note, status: 'open',
+      imageFood: window.tempImageFood, imageDrink: window.tempImageDrink, participants: [] 
+    };
+
+    await addDoc(collection(db, ordersPath), newOrder);
+    window.appData.currentOrderId = newOrder.id; 
+    
+    document.getElementById('c-store-food').value = ''; document.getElementById('c-store-drink').value = '';
+    document.getElementById('c-note').value = ''; document.getElementById('c-deadline').value = '';
+    document.getElementById('c-img-preview-food').style.display = 'none'; document.getElementById('c-img-preview-drink').style.display = 'none';
+    window.tempImageFood = ""; window.tempImageDrink = "";
+    
+    window.showPage('summary'); window.showShareModal();
+  }
+
+  window.filterOrders = function(filter) {
+    window.currentFilter = filter;
+    document.querySelectorAll('#page-home .tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`tab-${filter}`).classList.add('active');
+    renderOrderList(); 
+  }
+
+  window.renderOrderList = function() {
+    const list = document.getElementById('order-list');
+    let filteredOrders = window.appData.orders;
+    if (window.currentFilter !== 'all') filteredOrders = window.appData.orders.filter(o => o.status === window.currentFilter);
+    if(filteredOrders.length === 0) { list.innerHTML = `<div class="empty-state"><div class="icon">☁️</div><p>雲端尚無符合的訂單<br>點擊上方「建立訂單」開始！</p></div>`; return; }
+
+    let html = '';
+    filteredOrders.forEach(o => {
+      const isClosed = o.status === 'closed';
+      const badge = isClosed ? `<span class="badge badge-closed">已結單</span>` : `<span class="badge badge-open">進行中</span>`;
+      const itemClass = isClosed ? 'order-item status-closed' : 'order-item';
+      let storeDisplay = [o.storeFood, o.storeDrink].filter(Boolean).join(' ＆ ');
+      html += `<div class="${itemClass}" onclick="openOrder('${o.id}')"><div class="order-item-title">${storeDisplay}</div><div class="order-item-meta">${badge} <span>📅 ${o.date} ${o.meal}</span> <span>👥 ${o.participants.length} 人已點</span></div></div>`;
+    });
+    list.innerHTML = html;
+  }
+
+  window.openOrder = function(id) { window.appData.currentOrderId = id; window.showPage('summary'); }
+
+  window.initOrderPage = function() {
+    const order = window.appData.orders.find(o => o.id === window.appData.currentOrderId);
+    if(!order) return window.showPage('home');
+
+    document.getElementById('ob-label').textContent = order.meal;
+    document.getElementById('ob-date').textContent = order.date;
+    document.getElementById('ob-store').textContent = [order.storeFood, order.storeDrink].filter(Boolean).join(' ＆ ');
+
+    const isClosed = order.status === 'closed';
+    document.getElementById('order-status-alert').style.display = isClosed ? 'block' : 'none';
+    document.getElementById('btn-submit-order').disabled = isClosed;
+    document.getElementById('btn-manual-add').disabled = isClosed;
+    
+    if(isClosed) {
+      document.getElementById('order-banner').classList.add('closed');
+      document.getElementById('order-timeout-warning').style.display = 'none';
+    } else {
+      document.getElementById('order-banner').classList.remove('closed');
+      document.getElementById('order-timeout-warning').style.display = isOrderOverdue(order) ? 'block' : 'none';
+    }
+
+    if(order.note) { document.getElementById('order-note-box').style.display = 'block'; document.getElementById('order-note-text').textContent = order.note; } 
+    else { document.getElementById('order-note-box').style.display = 'none'; }
+
+    window.cart = []; document.getElementById('o-name').value = ''; 
+    document.getElementById('manual-item-name').value = ''; document.getElementById('manual-item-price').value = '';
+    
+    setupOrderMenuTabs(order, isClosed); updateCartUI();
+  }
+
+  function setupOrderMenuTabs(order, isClosed) {
+    const tabFood = document.getElementById('tab-btn-food'); const tabDrink = document.getElementById('tab-btn-drink');
+    tabFood.style.display = order.storeFood ? 'block' : 'none'; tabDrink.style.display = order.storeDrink ? 'block' : 'none';
+
+    const storeDataFood = window.appData.stores.find(s => s.name === order.storeFood && s.type === 'food');
+    const storeDataDrink = window.appData.stores.find(s => s.name === order.storeDrink && s.type === 'drink');
+    const finalImgFood = order.imageFood || (storeDataFood ? storeDataFood.image : '');
+    const finalImgDrink = order.imageDrink || (storeDataDrink ? storeDataDrink.image : '');
+
+    if(finalImgFood) { document.getElementById('order-menu-img-food').style.display = 'block'; document.getElementById('order-menu-img-el-food').src = finalImgFood; } else { document.getElementById('order-menu-img-food').style.display = 'none'; }
+    if(finalImgDrink) { document.getElementById('order-menu-img-drink').style.display = 'block'; document.getElementById('order-menu-img-el-drink').src = finalImgDrink; } else { document.getElementById('order-menu-img-drink').style.display = 'none'; }
+
+    renderMenuHTML('order-food-list', storeDataFood ? storeDataFood.items.filter(i => i.category === 'food') : [], isClosed);
+    renderMenuHTML('order-drink-list', storeDataDrink ? storeDataDrink.items.filter(i => i.category === 'drink') : [], isClosed);
+
+    if(order.storeFood) switchOrderTab('food'); else if(order.storeDrink) switchOrderTab('drink');
+  }
+
+  function renderMenuHTML(containerId, items, isClosed) {
+    const container = document.getElementById(containerId);
+    if(items.length === 0) { container.innerHTML = `<div class="empty-state" style="padding: 20px 10px;"><p>無公用菜單<br>請看上方圖片手動輸入點餐 👇</p></div>`; return; }
+    let html = '';
+    items.forEach(item => {
+      const btnState = isClosed ? 'disabled' : '';
+      html += `<div class="menu-item"><div class="menu-item-info"><div class="menu-item-name">${item.name}</div><div class="menu-item-price">$${item.price}</div></div><button class="btn btn-outline btn-sm" ${btnState} onclick="selectItem('${item.id}', '${item.name}', ${item.price}, '${item.category}')">選取</button></div>`;
+    }); container.innerHTML = html;
+  }
+
+  window.switchOrderTab = function(tab) {
+    document.querySelectorAll('#order-tabs .tab-btn').forEach(btn => btn.classList.remove('active'));
+    if(document.getElementById(`tab-btn-${tab}`)) document.getElementById(`tab-btn-${tab}`).classList.add('active');
+    document.getElementById('order-food-area').style.display = tab === 'food' ? 'block' : 'none';
+    document.getElementById('order-drink-area').style.display = tab === 'drink' ? 'block' : 'none';
+  }
+
+  window.selectItem = async function(id, name, price, category) {
+    let opts = null;
+    if (category === 'drink') {
+      const ice = await customPrompt(`請輸入【${name}】的冰塊\n(例：正常、少冰、去冰、溫、熱)：`, "正常"); if (ice === null) return; 
+      const sugar = await customPrompt(`請輸入【${name}】的甜度\n(例：正常、半糖、微糖、無糖)：`, "正常"); if (sugar === null) return; 
+      opts = `${ice} / ${sugar}`;
+    }
+    window.cart.push({ id: Date.now(), itemId: id, name, price, opts, category }); updateCartUI();
+  }
+
+  window.addManualItem = async function() {
+    const name = document.getElementById('manual-item-name').value.trim(); const price = parseInt(document.getElementById('manual-item-price').value);
+    const category = document.getElementById('manual-item-cat').value;
+    if(!name || isNaN(price)) return await customAlert("請輸入完整的品項名稱與金額！");
+    window.cart.push({ id: Date.now(), itemId: 'manual', name, price, opts: null, category }); updateCartUI();
+    document.getElementById('manual-item-name').value = ''; document.getElementById('manual-item-price').value = '';
+  }
+
+  window.removeCartItem = function(cartId) { window.cart = window.cart.filter(c => c.id !== cartId); updateCartUI(); }
+
+  function updateCartUI() {
+    const cartCard = document.getElementById('cart-card'); const totalBar = document.getElementById('order-total-bar');
+    if(window.cart.length === 0) { cartCard.style.display = 'none'; totalBar.style.display = 'none'; return; }
+    cartCard.style.display = 'block'; totalBar.style.display = 'flex';
+    let html = ''; let total = 0;
+    window.cart.forEach(item => {
+      total += item.price; const optHtml = item.opts ? `<div class="cart-item-opts">${item.opts}</div>` : '';
+      html += `<div class="cart-item"><div><div class="cart-item-name">${item.name}</div>${optHtml}</div><div style="display:flex; align-items:center; gap:12px;"><div class="cart-item-price">$${item.price}</div><button style="border:none; background:transparent; color:#e74c3c; font-weight:900; cursor:pointer; font-size:16px;" onclick="removeCartItem(${item.id})">✕</button></div></div>`;
+    });
+    document.getElementById('cart-list').innerHTML = html; document.getElementById('order-total-amount').textContent = `$${total}`; 
+  }
+
+  window.submitOrder = async function() {
+    if(!window.currentUser) return;
+    const order = window.appData.orders.find(o => o.id === window.appData.currentOrderId);
+    if(!order || order.status === 'closed') return await customAlert("此訂單已結單或不存在，無法送出！");
+    const name = document.getElementById('o-name').value.trim();
+    if(!name) return await customAlert('請輸入您的姓名！');
+    if(window.cart.length === 0) return await customAlert('請至少選擇一項餐點！');
+    
+    const total = window.cart.reduce((sum, item) => sum + item.price, 0);
+    const newParticipant = { id: 'p' + Date.now(), uid: window.currentUser.uid, name, items: [...window.cart], total, paid: 0, hasPaidConfirmed: false };
+    
+    const orderRef = doc(db, ordersPath, order.dbId);
+    await updateDoc(orderRef, { participants: [...order.participants, newParticipant] });
+    
+    await customAlert('✅ 點餐成功！已同步至雲端。'); window.showPage('summary');
+  }
+
+  window.updateInlinePaid = async function(dbId, participantId, valStr) {
+    const newPaid = parseInt(valStr) || 0;
+    const order = window.appData.orders.find(o => o.dbId === dbId);
+    if(order) {
+      const newParticipants = order.participants.map(p => p.id === participantId ? { ...p, paid: newPaid } : p);
+      await updateDoc(doc(db, ordersPath, dbId), { participants: newParticipants });
+    }
+  }
+
+  window.renderSummary = function(orderId) {
+    const order = window.appData.orders.find(o => o.id === orderId); 
+    if(!order) {
+      if (window.currentPageId === 'summary') {
+        window.showPage('home');
+      }
+      return;
+    }
+    
+    document.getElementById('sb-store').textContent = [order.storeFood, order.storeDrink].filter(Boolean).join(' ＆ ');
+    document.getElementById('sb-date').textContent = `${order.date} · ${order.meal} ${order.status === 'closed' ? '(已結單)' : ''}`;
+    
+    const isHost = window.currentUser && order.hostUid === window.currentUser.uid;
+    document.getElementById('admin-actions').style.display = isHost ? 'block' : 'none';
+    document.getElementById('btn-close-order').style.display = order.status === 'open' ? 'inline-flex' : 'none';
+
+    if(order.status === 'closed') { 
+      document.getElementById('summary-banner').classList.add('closed'); document.getElementById('btn-add-more').style.display = 'none'; document.getElementById('summary-timeout-warning').style.display = 'none';
+    } else { 
+      document.getElementById('summary-banner').classList.remove('closed'); document.getElementById('btn-add-more').style.display = 'inline-flex'; 
+      document.getElementById('summary-timeout-warning').style.display = isOrderOverdue(order) ? 'block' : 'none';
+    }
+
+    let grandTotal = 0, totalPaid = 0, itemCount = 0, foodMap = {}, drinkMap = {}, peopleHtml = '', confirmedTotal = 0;
+    if(order.participants.length === 0) { peopleHtml = `<div class="empty-state" style="padding:24px"><p>還沒有人點餐</p></div>`; } 
+    else {
+      [...order.participants].reverse().forEach(p => {
+        grandTotal += p.total; itemCount += p.items.length; let pItemsHtml = '';
+        if(p.hasPaidConfirmed) confirmedTotal += p.total;
+        p.items.forEach(i => { 
+          const optStr = i.opts ? ` (${i.opts})` : ''; 
+          pItemsHtml += `<span class="history-chip">${i.name}${optStr}</span>`; 
+          const keyName = i.name + optStr; 
+          if(i.category === 'drink') { if(!drinkMap[keyName]) drinkMap[keyName] = 0; drinkMap[keyName]++; }
+          else { if(!foodMap[keyName]) foodMap[keyName] = 0; foodMap[keyName]++; }
+        });
+        
+        const diff = p.paid - p.total; let diffHtml = diff > 0 ? `<div class="pf-box"><div class="pf-label">應找零</div><div class="pf-value change">$${diff}</div></div>` : (diff < 0 ? `<div class="pf-box"><div class="pf-label">少給</div><div class="pf-value" style="color:#e74c3c">$${Math.abs(diff)}</div></div>` : `<div class="pf-box"><div class="pf-label">差額</div><div class="pf-value" style="color:var(--text-muted); font-size:12px;">剛好</div></div>`);
+        
+        const isSelf = window.currentUser && p.uid === window.currentUser.uid;
+        const canEdit = isHost || isSelf;
+
+        const inlinePaidInput = canEdit 
+          ? `<input type="number" class="inline-paid-input" value="${p.paid || 0}" onblur="updateInlinePaid('${order.dbId}', '${p.id}', this.value)" onclick="this.select()">`
+          : `<div class="inline-paid-text">${p.paid || 0}</div>`;
+
+        const paidBtnClass = p.hasPaidConfirmed ? 'btn-success' : 'btn-outline';
+        const paidBtnText = p.hasPaidConfirmed ? '✅ 已結清' : '💰 待確認';
+        const confirmBtn = isHost 
+          ? `<button class="btn ${paidBtnClass} btn-sm" style="padding: 4px 8px; font-size: 11px;" onclick="togglePaidConfirmed('${order.dbId}', '${p.id}')">${paidBtnText}</button>`
+          : `<span style="font-size:11px; font-weight:bold; color:${p.hasPaidConfirmed ? 'var(--accent2)' : 'var(--primary)'}">${paidBtnText}</span>`;
+        
+        const delBtn = (order.status === 'open' && canEdit) ? `<button class="delete-person-btn" onclick="removeParticipant('${order.dbId}', '${p.id}')">✕</button>` : '';
+        
+        peopleHtml += `<div class="person-row ${p.hasPaidConfirmed ? 'confirmed-row' : ''}"><div class="person-row-header"><div class="person-name">${p.name}</div><div style="display:flex; align-items:center; gap:8px;"><div class="person-total">$${p.total}</div>${confirmBtn}${delBtn}</div></div><div class="person-items">${pItemsHtml}</div><div class="person-finance"><div class="pf-box"><div class="pf-label">${canEdit ? '修改已付' : '已付款'}</div>${inlinePaidInput}</div>${diffHtml}</div></div>`;
+      });
+    }
+
+    document.getElementById('sum-total').textContent = `$${grandTotal}`; document.getElementById('sum-count').textContent = itemCount; 
+    document.getElementById('sum-paid').textContent = `$${confirmedTotal}`; document.getElementById('sum-paid').previousElementSibling.textContent = '主揪已收款';
+    const sumDiff = grandTotal - confirmedTotal; const diffEl = document.getElementById('sum-diff'); diffEl.previousElementSibling.textContent = '待收款項';
+    if(sumDiff > 0) { diffEl.textContent = `$${sumDiff}`; diffEl.parentElement.className = 'summary-box orange'; diffEl.style.color = ''; } 
+    else { diffEl.textContent = `$0`; diffEl.parentElement.className = 'summary-box green'; diffEl.parentElement.style.borderColor = 'var(--accent2)'; diffEl.style.color = 'white'; }
+
+    let statsHtml = ''; 
+    if(Object.keys(foodMap).length > 0) {
+      statsHtml += `<div style="font-size:13px; font-weight:900; color:var(--primary); margin:8px 0 4px 0;">🍱 餐點區</div>`;
+      for(let [name, qty] of Object.entries(foodMap)) { statsHtml += `<div style="display:flex; justify-content:space-between; padding: 6px 0; border-bottom: 1px dashed var(--border);"><span style="font-weight:700;">${name}</span><span>x <strong style="color:var(--primary); font-size:16px;">${qty}</strong></span></div>`; }
+    }
+    if(Object.keys(drinkMap).length > 0) {
+      statsHtml += `<div style="font-size:13px; font-weight:900; color:var(--primary); margin:16px 0 4px 0;">🧋 飲料區</div>`;
+      for(let [name, qty] of Object.entries(drinkMap)) { statsHtml += `<div style="display:flex; justify-content:space-between; padding: 6px 0; border-bottom: 1px dashed var(--border);"><span style="font-weight:700;">${name}</span><span>x <strong style="color:var(--primary); font-size:16px;">${qty}</strong></span></div>`; }
+    }
+    document.getElementById('summary-items-list').innerHTML = statsHtml || '<div class="note">尚無資料</div>'; 
+    document.getElementById('summary-people-list').innerHTML = peopleHtml;
+  }
+
+  window.togglePaidConfirmed = async function(dbId, participantId) {
+    const order = window.appData.orders.find(o => o.dbId === dbId);
+    if(order) {
+      const newParticipants = order.participants.map(p => p.id === participantId ? { ...p, hasPaidConfirmed: !p.hasPaidConfirmed } : p);
+      await updateDoc(doc(db, ordersPath, dbId), { participants: newParticipants });
+    }
+  }
+
+  window.closeOrder = async function() { 
+    if(await customConfirm("確定要結單嗎？\n結單後將無法再新增或刪除任何點餐紀錄。")) { 
+      const order = window.appData.orders.find(o => o.id === window.appData.currentOrderId); 
+      if(order) { await updateDoc(doc(db, ordersPath, order.dbId), { status: 'closed' }); await customAlert("已結單！"); } 
+    } 
+  }
+
+  window.deleteCurrentOrder = async function() { 
+    if(await customConfirm("⚠️ 警告：確定要永久刪除這筆訂單嗎？\n刪除後所有人的點餐紀錄都會消失且無法恢復！")) { 
+      const order = window.appData.orders.find(o => o.id === window.appData.currentOrderId); 
+      if(order) { 
+        await deleteDoc(doc(db, ordersPath, order.dbId)); 
+        await customAlert("訂單已成功刪除！"); 
+        window.showPage('home', true);
+      } 
+    } 
+  }
+  
+  window.removeParticipant = async function(dbId, participantId) { 
+    if(await customConfirm("確定要刪除這筆點餐紀錄嗎？")) { 
+      const order = window.appData.orders.find(o => o.dbId === dbId); 
+      if(order) { 
+        const newParticipants = order.participants.filter(p => p.id !== participantId); 
+        await updateDoc(doc(db, ordersPath, dbId), { participants: newParticipants }); 
+      } 
+    } 
+  }
+
+  window.showShareModal = function() {
+    // 檢查是否處於臨時沙盒環境 (包含 google, localhost 等)
+    const isSandbox = window.location.hostname.includes('google') || window.location.hostname.includes('localhost') || window.location.hostname === '';
+    
+    if (isSandbox) {
+      document.getElementById('preview-warning').style.display = 'block';
+    } else {
+      document.getElementById('preview-warning').style.display = 'none';
+    }
+
+    const url = window.location.origin + window.location.pathname + '?order_id=' + window.appData.currentOrderId;
+    document.getElementById('share-link-text').textContent = url;
+    document.getElementById('share-modal').classList.add('show'); document.getElementById('qrcode').innerHTML = ''; new QRCode(document.getElementById('qrcode'), { text: url, width: 160, height: 160, colorDark : "#1A1208", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H });
+  }
+
+  window.copyShareLink = async function() {
+    const text = document.getElementById('share-link-text').textContent;
+    try { const tempInput = document.createElement("input"); tempInput.value = text; document.body.appendChild(tempInput); tempInput.select(); document.execCommand("copy"); document.body.removeChild(tempInput); await customAlert('✅ 已複製連結！請貼上到 LINE 或群組中。'); document.getElementById('share-modal').classList.remove('show'); } 
+    catch (err) { await customAlert('複製失敗，請手動框選複製。'); }
+  }
+</script>
+</body>
+</html>
